@@ -1,0 +1,361 @@
+import React, { useState, useEffect } from 'react';
+
+const FutureLetterAppFinalFix = () => {
+  const [step, setStep] = useState('intro'); 
+  const [name, setName] = useState('');
+  const [replyText, setReplyText] = useState('');
+  const [animStage, setAnimStage] = useState(0);
+
+  // --- Séquence d'Animation ---
+  const handleOpen = () => {
+    if (!name.trim()) return;
+    setStep('opening');
+    
+    // 1. Le rabat commence à s'ouvrir
+    setTimeout(() => setAnimStage(1), 100);
+    
+    // 2. La lettre sort (Le rabat animé disparaîtra juste avant ce mouvement grâce au CSS)
+    setTimeout(() => setAnimStage(2), 1000);
+    
+    // 3. Zoom
+    setTimeout(() => setAnimStage(3), 2500);
+    
+    // 4. Mode lecture
+    setTimeout(() => setStep('reading'), 3200);
+  };
+
+  const handleReply = () => {
+    setStep('writing');
+    setReplyText('');
+  };
+
+  const handleSend = () => {
+    setStep('resetting');
+    setTimeout(() => {
+      window.location.reload();
+    }, 3000);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#100e0d] flex items-center justify-center p-4 overflow-hidden relative perspective-main font-sans selection:bg-[#8c7352] selection:text-white">
+      
+      {/* --- STYLES --- */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Reenie+Beanie&family=Courier+Prime:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap');
+        
+        .font-hand { font-family: 'Reenie Beanie', cursive; }
+        .font-typewriter { font-family: 'Courier Prime', monospace; }
+        
+        /* CONFIGURATION 3D */
+        .perspective-main { perspective: 2500px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        
+        /* TEXTURES & FILTRES */
+        .paper-sheet {
+          background-color: #fdfbf7;
+          box-shadow: inset 0 0 60px rgba(0,0,0,0.05), 1px 1px 2px rgba(0,0,0,0.05), 0 20px 40px -10px rgba(0,0,0,0.4);
+          filter: url(#paper-roughness) contrast(0.98) sepia(0.1);
+        }
+
+        .text-pencil {
+          color: #4a4a4a; 
+          filter: url(#pencil-texture);
+          mix-blend-mode: multiply;
+          opacity: 0.9;
+        }
+
+        .bg-kraft {
+          background-color: #c4a484;
+          background-image: url("data:image/svg+xml,%3Csvg width='200' height='200' viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.15'/%3E%3C/svg%3E");
+          box-shadow: inset 0 0 30px rgba(50,30,10,0.2);
+        }
+
+        /* ANIMATIONS & GLITCHES */
+        .crt-shutdown {
+            animation: turn-off 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+            animation-delay: 2.2s;
+        }
+        @keyframes turn-off {
+            0% { transform: scale(1, 1.3) translate3d(0, 0, 0); filter: brightness(1); opacity: 1; }
+            60% { transform: scale(1, 0.001) translate3d(0, 0, 0); filter: brightness(10); }
+            100% { transform: scale(0, 0.001) translate3d(0, 0, 0); filter: brightness(50); opacity: 0; }
+        }
+
+        .glitch-chaos { animation: glitch-anim 0.15s infinite; }
+        @keyframes glitch-anim {
+            0% { transform: translate(0); filter: hue-rotate(0deg); }
+            25% { transform: translate(-5px, 5px); filter: invert(0.8); }
+            50% { transform: translate(5px, -5px); filter: hue-rotate(180deg); }
+            75% { transform: translate(-5px, -5px); filter: invert(0.2); }
+            100% { transform: translate(0); filter: hue-rotate(0deg); }
+        }
+
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-15px) rotate(1deg); } }
+      `}</style>
+
+      <svg className="absolute w-0 h-0 pointer-events-none">
+        <defs>
+          <filter id="paper-roughness">
+            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" result="noise" />
+            <feDiffuseLighting in="noise" lightingColor="#fff" surfaceScale="2">
+              <feDistantLight azimuth="45" elevation="60" />
+            </feDiffuseLighting>
+            <feComposite operator="in" in2="SourceGraphic" />
+            <feBlend mode="multiply" in="SourceGraphic" />
+          </filter>
+          <filter id="pencil-texture">
+            <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="3" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
+
+
+      {/* ================= SCÈNE 1 : INTRO ================= */}
+      {step === 'intro' && (
+        <div className="w-full max-w-[500px] z-10 animate-float perspective-main">
+          <div className="bg-kraft p-1 rounded shadow-2xl transform rotate-1 transition-all hover:rotate-0 duration-500 hover:scale-[1.02] cursor-pointer group">
+            <div className="border-2 border-[#5c4033] border-dashed p-8 h-full relative flex flex-col items-center text-center rounded-sm">
+              
+              <div className="absolute top-4 right-4 w-20 h-24 border-2 border-[#8b0000]/30 p-1 rotate-6 flex items-center justify-center bg-[#8b0000]/5">
+                 <span className="text-[12px] text-[#8b0000]/60 font-typewriter font-bold uppercase -rotate-6">Retard<br/>Confirmé</span>
+              </div>
+              <div className="absolute bottom-6 left-6 opacity-50 rotate-[-12deg] pointer-events-none">
+                <div className="border-4 border-double border-[#3e2b1d] rounded-full w-28 h-28 flex items-center justify-center">
+                  <span className="font-typewriter text-[10px] text-[#3e2b1d] text-center font-bold leading-tight">SERVICE<br/>DES<br/>REGRETS</span>
+                </div>
+              </div>
+
+              <div className="mt-16 mb-10 w-full max-w-[85%] relative z-20">
+                <p className="font-typewriter text-xs text-[#5c4033] uppercase tracking-widest mb-3 opacity-70">Destinataire (Coupable) :</p>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Votre Prénom..."
+                  className="w-full bg-transparent border-b-2 border-[#5c4033] py-3 text-center font-hand text-5xl text-[#2b2118] placeholder-[#2b2118]/20 focus:outline-none focus:border-[#8b0000] transition-colors text-pencil"
+                  autoFocus
+                  onKeyDown={(e) => e.key === 'Enter' && handleOpen()}
+                />
+              </div>
+
+              <button
+                onClick={handleOpen}
+                disabled={!name.trim()}
+                className="mb-4 bg-[#3e2b1d] text-[#d4b483] py-4 px-10 font-typewriter font-bold text-sm uppercase tracking-[0.2em] hover:bg-[#1a110d] transition-all shadow-lg disabled:opacity-50 transform hover:-translate-y-1"
+              >
+                Oser ouvrir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+      {/* ================= SCÈNE 2 : ANIMATION 3D (CORRECTIF Z-LAYERS) ================= */}
+      {(step === 'opening' || step === 'resetting') && (
+        <div className={`relative w-[500px] h-[320px] perspective-main z-20 ${step === 'resetting' ? 'crt-shutdown' : ''}`}>
+          
+          <div className={`relative w-full h-full preserve-3d shadow-2xl transition-transform duration-500 ${step === 'resetting' ? 'glitch-chaos' : ''}`}>
+            
+            {/* 1. DOS DE L'ENVELOPPE (Z=0) */}
+            <div className="absolute inset-0 bg-kraft rounded-sm" style={{ transform: 'translateZ(0px)' }}>
+               {/* FIX: RABAT ARRIÈRE STATIQUE (Visible quand la lettre sort)
+                   C'est ce triangle que l'on voit DERRIÈRE la lettre une fois l'enveloppe ouverte.
+               */}
+               <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
+                  <div className="absolute top-0 left-0 w-full h-full bg-[#a68b68]" style={{ 
+                    clipPath: 'polygon(0 0, 100% 0, 50% 55%)', 
+                    // Ce rabat est dessiné sur le fond, donc Z=0. La lettre (Z=2) passera devant sans problème.
+                  }}></div>
+               </div>
+            </div>
+            
+            {/* 2. LA LETTRE (Z=2) */}
+            <div 
+              className="absolute left-4 right-4 h-[280px] paper-sheet flex items-center justify-center transition-all duration-[1.5s] ease-in-out origin-bottom"
+              style={{ 
+                // Z=2 est supérieur au fond (Z=0), donc la lettre passe DEVANT le rabat arrière statique.
+                transform: `translateZ(2px) translateY(${animStage >= 2 ? '-240px' : '10px'}) rotateZ(${animStage >= 2 ? '-1deg' : '0deg'})`,
+                top: 0,
+                opacity: animStage >= 2 ? 1 : 0
+              }}
+            >
+              <div className="p-8 w-full opacity-10 blur-[1.5px] space-y-4 flex flex-col items-center">
+                 <div className="w-1/2 h-4 bg-black/80 rounded mb-8"></div>
+                 <div className="w-full h-2 bg-black/80 rounded"></div>
+                 <div className="w-full h-2 bg-black/80 rounded"></div>
+                 <div className="w-3/4 h-2 bg-black/80 rounded"></div>
+                 <div className="w-full h-2 bg-black/80 rounded mt-8"></div>
+              </div>
+            </div>
+
+            {/* 3. POCHE AVANT (Z=4) */}
+            <div className="absolute inset-0 pointer-events-none" style={{ transform: 'translateZ(4px)' }}>
+               <div className="absolute bottom-0 w-full h-full bg-kraft border-t border-[#a88d6d]/50" style={{
+                 clipPath: 'polygon(0 100%, 100% 100%, 100% 40%, 50% 60%, 0 40%)',
+                 boxShadow: 'inset 0 10px 20px rgba(0,0,0,0.1)'
+               }}></div>
+            </div>
+
+            {/* 4. LE RABAT ANIMÉ (Z=5) */}
+            {/* FIX: Ce rabat s'ouvre, puis DISPARAIT (opacity 0) dès qu'il est ouvert (animStage >= 2).
+                L'illusion est maintenue par le rabat arrière statique (Z=0) ajouté plus haut.
+                Comme ce rabat (Z=5) disparaît, il ne peut plus couper la lettre (Z=2).
+            */}
+            <div 
+              className="absolute top-0 left-0 w-full h-full origin-top transition-all duration-[0.8s] preserve-3d"
+              style={{ 
+                transform: `translateZ(5px) rotateX(${animStage >= 1 ? '180deg' : '0deg'})`,
+                // Le fix magique : on le cache dès que la lettre commence à bouger
+                opacity: animStage >= 2 ? 0 : 1 
+              }}
+            >
+                {/* Face Extérieure (Fermée) */}
+                <div className="absolute inset-0 bg-kraft" style={{ clipPath: 'polygon(0 0, 100% 0, 50% 55%)', backfaceVisibility: 'hidden' }}>
+                   <div className="absolute top-[28%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-[#700808] rounded-full shadow-lg flex items-center justify-center border-2 border-[#4a0000] shadow-black/30">
+                      <span className="text-[#3d0000] font-bold text-xs font-typewriter">10 ANS</span>
+                   </div>
+                </div>
+                {/* Face Intérieure (Ouverte) */}
+                <div className="absolute inset-0 bg-[#a68b68]" style={{ clipPath: 'polygon(0 0, 100% 0, 50% 55%)', transform: 'rotateY(180deg)', backfaceVisibility: 'hidden' }}></div>
+            </div>
+          </div>
+
+          {step === 'resetting' && (
+            <div className="absolute top-0 left-0 w-full h-full flex items-center justify-center z-50">
+               <div className="bg-black text-red-500 font-typewriter p-4 border-2 border-red-500 animate-pulse text-center shadow-[0_0_50px_rgba(255,0,0,0.5)]">
+                  <h1 className="text-2xl font-bold mb-2">ERREUR CRITIQUE</h1>
+                  <p className="text-sm">PARADOXE TEMPOREL DÉTECTÉ</p>
+                  <p className="text-xs mt-2 opacity-70">Rebooting Reality...</p>
+               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+
+      {/* ================= SCÈNE 3 : LECTURE ================= */}
+      {step === 'reading' && (
+        <div className="w-full max-w-2xl animate-fade-in z-30 p-4">
+          <div className="paper-sheet p-10 md:p-16 transform rotate-[-1deg] relative transition-transform duration-700 hover:rotate-0">
+            
+            <div className="flex justify-end mb-10">
+              <span className="font-hand text-2xl text-pencil opacity-70 transform -rotate-2 border-b border-gray-400/30">Le 22 Nov. 2035</span>
+            </div>
+
+            <div className="font-hand text-4xl md:text-5xl leading-[1.4] space-y-8 relative z-10 text-pencil">
+              
+              <p>
+                Cher <span className="capitalize font-bold">{name}</span>,
+              </p>
+              
+              <p>
+                Si tu lis ça, c'est que tu as encore perdu 30 secondes de ta vie sur un site web inutile. Bravo.
+              </p>
+              
+              <p>
+                Je t'écris depuis le futur. Spoiler : c'est la merde. Et c'est entièrement de ta faute.
+              </p>
+              
+              <p>
+                Tu te souviens de ce projet que tu devais lancer "lundi" ? On est en 2035, et le dossier est toujours vide. Par contre, tu as fini Netflix. Deux fois.
+              </p>
+              
+              <p>
+                 Tes rêves ? Ils prennent la poussière pendant que tu scrolles des vidéos de chats et des tutos que tu ne feras jamais.
+              </p>
+
+              <p className="transform -rotate-1 ml-4 mt-6 text-[#222]">
+                <span className="border-b-2 border-black/20 pb-1 font-bold">Tu es devenu un spectateur de ta propre existence.</span>
+              </p>
+              
+              <div className="mt-16 text-right mr-4">
+                <p className="text-3xl mb-2">Sans rancune (ou presque),</p>
+                <p className="text-6xl font-bold transform rotate-[-3deg] opacity-90 mt-2">Toi.</p>
+              </div>
+
+              {/* P.S. SECTIONS - CORRIGÉ AVEC POLICE MANUSCRITE */}
+              <div className="pt-10 mt-10 border-t-2 border-gray-800/10 flex flex-col gap-6">
+                <div className="flex items-start gap-3">
+                  <span className="font-hand text-[#8b0000] font-bold text-4xl transform -rotate-2">P.S. :</span> 
+                  <span className="text-4xl">Ferme cet ordinateur. Lâche ce téléphone. Sors dehors. Respire. Crée quelque chose. MAINTENANT.</span>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="font-hand text-[#8b0000] font-bold text-4xl transform rotate-1">P.P.S. :</span> 
+                  <span className="text-4xl">Ne clique pas sur le bouton en bas. C'est un piège à cons.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-12 text-center">
+            <button
+              onClick={handleReply}
+              className="group relative inline-block px-8 py-4 bg-transparent"
+            >
+               <span className="absolute inset-0 border-2 border-[#d4b483] transform skew-x-12 transition-transform group-hover:skew-x-0 bg-[#1a110d]/50"></span>
+               <span className="absolute inset-0 border-2 border-[#d4b483] transform -skew-x-12 transition-transform group-hover:skew-x-0 opacity-50"></span>
+               <span className="relative font-typewriter text-[#d4b483] uppercase tracking-widest text-sm font-bold group-hover:text-white transition-colors flex items-center gap-2">
+                 Essayer de se justifier <span className="text-xs opacity-50">(Inutile)</span>
+               </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+
+      {/* ================= SCÈNE 4 : RÉPONSE ================= */}
+      {step === 'writing' && (
+        <div className="w-full max-w-2xl animate-fade-in z-30 p-4">
+          <div className="paper-sheet p-12 min-h-[60vh] relative flex flex-col shadow-2xl transform rotate-1">
+            
+            <div className="border-b-2 border-gray-800/10 pb-4 mb-6 flex justify-between items-end">
+              <h2 className="font-hand text-4xl text-gray-800 font-bold">Droit de réponse...</h2>
+              <span className="font-typewriter text-[10px] text-red-800 font-bold bg-red-100 px-2 py-1">CONNEXION INSTABLE</span>
+            </div>
+
+            <div className="flex-grow relative">
+              <div className="absolute inset-0 pointer-events-none" style={{
+                 backgroundImage: 'linear-gradient(transparent 96%, #a3ccd6 96%)',
+                 backgroundSize: '100% 2.5rem'
+              }}></div>
+              <div className="absolute top-0 bottom-0 left-12 w-px bg-red-300/50"></div>
+
+              <textarea
+                className="w-full h-full bg-transparent resize-none font-hand text-4xl text-pencil leading-[2.5rem] focus:outline-none pl-16 pt-1"
+                placeholder="Cher futur moi, je te promets que..."
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                autoFocus
+                style={{ lineHeight: '2.5rem' }}
+              />
+            </div>
+
+            <div className="mt-8 flex justify-between items-center pt-6 border-t border-gray-800/10">
+              <button 
+                onClick={() => setStep('reading')}
+                className="font-typewriter text-xs text-gray-400 hover:text-red-800 hover:underline uppercase tracking-widest"
+              >
+                Abandonner lâchement
+              </button>
+              
+              <button
+                onClick={handleSend}
+                disabled={!replyText.trim()}
+                className="bg-[#1a1613] text-[#fdfbf7] px-8 py-3 font-typewriter uppercase text-sm tracking-wider hover:bg-[#8b0000] transition-all disabled:opacity-50 shadow-lg transform hover:-translate-y-1 hover:shadow-xl"
+              >
+                Envoyer dans le vide
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default FutureLetterAppFinalFix;
+
+
